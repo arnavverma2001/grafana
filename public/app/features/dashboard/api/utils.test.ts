@@ -1,3 +1,4 @@
+import { type GrafanaConfig, locationUtil } from '@grafana/data';
 import { config, locationService } from '@grafana/runtime';
 import { type Dashboard } from '@grafana/schema';
 import { type Spec as DashboardV2Spec, type Status } from '@grafana/schema/apis/dashboard.grafana.app/v2';
@@ -5,6 +6,7 @@ import { type Resource } from 'app/features/apiserver/types';
 import { type DashboardDataDTO } from 'app/types/dashboard';
 
 import {
+  buildSaveDashboardResponseDTO,
   failedFromVersion,
   getDashboardsApiVersion,
   getFailedVersion,
@@ -35,6 +37,25 @@ function createTestResource(
     metadata: { name: 'test', namespace: 'default', resourceVersion: '1', creationTimestamp: '2024-01-01T00:00:00Z' },
     spec,
     status,
+  };
+}
+
+function createSaveResponseResource(title: string): Resource<DashboardDataDTO> {
+  return {
+    apiVersion: 'dashboard.grafana.app/v1alpha1',
+    kind: 'Dashboard',
+    metadata: {
+      name: 'dash-uid',
+      namespace: 'default',
+      resourceVersion: '1',
+      generation: 3,
+      creationTimestamp: '2024-01-01T00:00:00Z',
+    },
+    spec: {
+      title,
+      uid: '',
+      schemaVersion: 1,
+    },
   };
 }
 
@@ -132,6 +153,48 @@ describe('conversion status helpers', () => {
   it('failedFromVersion returns false when conversion did not fail', () => {
     const item = createTestResource(v1Spec, { conversion: { failed: false, storedVersion: 'v1alpha1' } });
     expect(failedFromVersion(item, ['v1'])).toBe(false);
+  });
+});
+
+describe('buildSaveDashboardResponseDTO', () => {
+  beforeEach(() => {
+    locationUtil.initialize({
+      config: {
+        appSubUrl: '',
+      } as GrafanaConfig,
+      getTimeRangeForUrl: jest.fn(),
+      getVariablesUrlParams: jest.fn(),
+    });
+  });
+
+  it.each([
+    ['Hello, playground', 'hello-playground'],
+    ['Hello / playground', 'hello-playground'],
+    ['Hello % playground', 'hello-playground'],
+    ['Hello & //% playground', 'hello-and-playground'],
+    ['Hello *# playground', 'hello-2a-23-playground'],
+    ['?,a . \n ', 'a'],
+    ['', 'da39a3e'],
+    ['Español', 'espac3b1-ol'],
+    ['a\tb', 'a9-b'],
+    ['İstanbul', 'istanbul'],
+    ['ǽ ŉ', 'ae-n'],
+    ['Cộng hòa xã hội chủ nghĩa Việt Nam', 'cong-hoa-xa-hoi-chu-nghia-viet-nam'],
+    ['Nỗi nàng canh cánh bên lòng biếng khuây', 'noi-nang-canh-canh-ben-long-bieng-khuay'],
+    ['😢 -', 'f09f98a2'],
+    ['😢 😣 😤 😥 😦 😧 😨 😩 😪 😫 😬', 'f6bcbac'],
+    ["😢 😣 😤 😥 😦 😧 😨 😩 😪 😫 😬 Hello, it's paradise", '37e4fb9'],
+    ['方向盤後面 hi this is a test خلف المقو', 'f96f70a'],
+  ])('matches backend dashboard slugification for %j', (title, slug) => {
+    const result = buildSaveDashboardResponseDTO(createSaveResponseResource(title));
+
+    expect(result).toMatchObject({
+      uid: 'dash-uid',
+      version: 3,
+      status: 'success',
+      slug,
+      url: `/d/dash-uid/${slug}`,
+    });
   });
 });
 
