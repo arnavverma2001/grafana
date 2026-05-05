@@ -58,7 +58,7 @@ const mockPost = jest.fn().mockImplementation((url, data) => {
     apiVersion: 'dashboard.grafana.app/v2',
     kind: 'Dashboard',
     metadata: {
-      name: data.metadata?.name || 'restored-dash',
+      name: data.metadata?.name || 'test-dash',
       generation: 1,
       resourceVersion: '1',
       creationTimestamp: new Date().toISOString(),
@@ -181,8 +181,7 @@ describe('v2 dashboard API', () => {
       },
     };
 
-    // TODO: unskip once slug implemented in response
-    it.skip('should create new dashboard', async () => {
+    it('should create new dashboard', async () => {
       const api = new K8sDashboardV2API();
       const result = await api.saveDashboard({
         ...defaultSaveCommand,
@@ -190,20 +189,24 @@ describe('v2 dashboard API', () => {
           ...defaultSaveCommand.dashboard,
           title: 'test-dashboard',
         },
+        k8s: {
+          labels: { ...defaultSaveCommand.k8s.labels },
+          annotations: { ...defaultSaveCommand.k8s.annotations },
+        },
       });
 
+      expect(mockPost).toHaveBeenCalledTimes(1);
+      expect(mockPut).not.toHaveBeenCalled();
       expect(result).toEqual({
-        id: 123,
         uid: 'test-dash',
-        url: '/d/test-dash/testdashboard',
-        slug: 'testdashboard',
+        url: '/d/test-dash/test-dashboard',
+        slug: 'test-dashboard',
         status: 'success',
-        version: 2,
+        version: 1,
       });
     });
 
-    // TODO: unskip once slug implemented in response
-    it.skip('should update existing dashboard', async () => {
+    it('should update existing dashboard', async () => {
       const api = new K8sDashboardV2API();
 
       const result = await api.saveDashboard({
@@ -217,7 +220,7 @@ describe('v2 dashboard API', () => {
           name: 'existing-dash',
         },
       });
-      expect(result.slug).toBe('chaingtitledashboard');
+      expect(result.slug).toBe('chaing-title-dashboard');
       expect(result.version).toBe(2);
     });
 

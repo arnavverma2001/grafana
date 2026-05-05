@@ -1,4 +1,4 @@
-import { locationUtil, type UrlQueryMap } from '@grafana/data';
+import { type UrlQueryMap } from '@grafana/data';
 import { t } from '@grafana/i18n';
 import { type Status, type Spec as DashboardV2Spec } from '@grafana/schema/apis/dashboard.grafana.app/v2';
 import { getFolderByUidFacade } from 'app/api/clients/folder/v1beta1/hooks';
@@ -17,7 +17,6 @@ import {
   type ResourceList,
 } from 'app/features/apiserver/types';
 import { convertSpecToWireFormat } from 'app/features/dashboard-scene/serialization/transformationCompat';
-import { getDashboardUrl } from 'app/features/dashboard-scene/utils/getDashboardUrl';
 import { type DeleteDashboardResponse } from 'app/features/manage-dashboards/types';
 import { buildSourceLink, removeExistingSourceLinks } from 'app/features/provisioning/utils/sourceLink';
 import { type DashboardDTO, type SaveDashboardResponseDTO } from 'app/types/dashboard';
@@ -33,7 +32,7 @@ import {
   type ListDashboardHistoryOptions,
   type ListDeletedDashboardsOptions,
 } from './types';
-import { buildRestorePayload, isV0V1StoredVersion } from './utils';
+import { buildRestorePayload, buildSaveDashboardResponseDTO, isV0V1StoredVersion } from './utils';
 
 export function getK8sV2DashboardApiConfig() {
   return {
@@ -163,24 +162,7 @@ export class K8sDashboardV2API
   }
 
   asSaveDashboardResponseDTO(v: Resource<DashboardV2Spec>): SaveDashboardResponseDTO {
-    //TODO: use slug from response once implemented
-    const slug = '';
-
-    const url = locationUtil.assureBaseUrl(
-      getDashboardUrl({
-        uid: v.metadata.name,
-        currentQueryParams: '',
-        slug,
-      })
-    );
-
-    return {
-      uid: v.metadata.name,
-      version: v.metadata.generation ?? 0,
-      status: 'success',
-      url,
-      slug,
-    };
+    return buildSaveDashboardResponseDTO(v);
   }
 
   async listDashboardHistory(

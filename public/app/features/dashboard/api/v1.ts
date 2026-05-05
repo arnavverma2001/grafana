@@ -1,4 +1,4 @@
-import { locationUtil, type UrlQueryMap } from '@grafana/data';
+import { type UrlQueryMap } from '@grafana/data';
 import { t } from '@grafana/i18n';
 import { type Dashboard } from '@grafana/schema';
 import { type Status } from '@grafana/schema/apis/dashboard.grafana.app/v2';
@@ -20,7 +20,6 @@ import {
   type ResourceForCreate,
   type ResourceList,
 } from 'app/features/apiserver/types';
-import { getDashboardUrl } from 'app/features/dashboard-scene/utils/getDashboardUrl';
 import { type DeleteDashboardResponse } from 'app/features/manage-dashboards/types';
 import { buildSourceLink, removeExistingSourceLinks } from 'app/features/provisioning/utils/sourceLink';
 import { type DashboardDataDTO, type DashboardDTO, type SaveDashboardResponseDTO } from 'app/types/dashboard';
@@ -36,7 +35,7 @@ import {
   type ListDashboardHistoryOptions,
   type ListDeletedDashboardsOptions,
 } from './types';
-import { buildRestorePayload, isV2StoredVersion } from './utils';
+import { buildRestorePayload, buildSaveDashboardResponseDTO, isV2StoredVersion } from './utils';
 
 export function getK8sV1DashboardApiConfig() {
   return {
@@ -109,24 +108,7 @@ export class K8sDashboardAPI implements DashboardAPI<DashboardDTO, Dashboard> {
   }
 
   asSaveDashboardResponseDTO(v: Resource<DashboardDataDTO>): SaveDashboardResponseDTO {
-    //TODO: use slug from response once implemented
-    const slug = '';
-
-    const url = locationUtil.assureBaseUrl(
-      getDashboardUrl({
-        uid: v.metadata.name,
-        currentQueryParams: '',
-        slug,
-      })
-    );
-
-    return {
-      uid: v.metadata.name,
-      version: v.metadata.generation ?? 0,
-      status: 'success',
-      url,
-      slug,
-    };
+    return buildSaveDashboardResponseDTO(v);
   }
 
   deleteDashboard(uid: string, showSuccessAlert: boolean): Promise<DeleteDashboardResponse> {
