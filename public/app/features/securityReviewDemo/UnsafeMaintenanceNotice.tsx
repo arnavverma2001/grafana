@@ -1,3 +1,7 @@
+/**
+ * SECURITY REVIEW DEMO ONLY — not imported by Grafana runtime.
+ * Intentionally unsafe: renders arbitrary HTML without sanitization (stored XSS).
+ */
 import React from 'react';
 
 interface Props {
