@@ -143,8 +143,8 @@ Build a specific plugin: `yarn workspace @grafana-plugins/<name> dev`
 
 ### Prerequisites
 
-- **Node.js v24.x** (see `.nvmrc` for exact version). Use `nvm install` / `nvm use` to match.
-- **Go 1.25.7** (see `go.mod`). Pre-installed in the VM.
+- **Node.js v24.x** (see `.nvmrc` for exact version). Use `nvm install` / `nvm use` to match. Cloud VMs may expose `/exec-daemon/node` (older Node) ahead of nvm on `PATH`; after `nvm use`, prepend `$(dirname "$(nvm which current)")` to `PATH` before running `yarn` / `yarn start`.
+- **Go 1.26.2** (see `go.mod`). Pre-installed in the VM.
 - **Yarn 4.11.0** via corepack (bundled in `.yarn/releases/`). Run `corepack enable` if `yarn` is not found.
 - **GCC** required for CGo/SQLite compilation of the backend.
 
@@ -158,4 +158,5 @@ Build a specific plugin: `yarn workspace @grafana-plugins/<name> dev`
 
 - **Frontend tests**: The `yarn test` script includes `--watch` by default. Always use `yarn jest --no-watch` or add `--watchAll=false` to run tests once and exit.
 - **Backend tests**: Some packages (e.g. `pkg/api/`) have slow test compilation (~2 min) due to large dependency graphs. Use targeted test runs with `-run TestName` where possible.
+- **Go lint**: `golangci-lint` is not on the global PATH; `make golangci-lint` (or `make lint-go`) downloads and runs the version pinned in `.citools`.
 - All standard build/test/lint commands are documented in the Commands section above.
